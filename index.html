@@ -85,7 +85,9 @@ footer{background:var(--bar);display:flex;align-items:center;gap:10px;padding:8p
 .pill.attivo,.pill:active{border-color:#000;background:var(--bar)}
 .pill.forte{border-color:#000}
 .link{background:none;border:0;text-decoration:underline;font-size:15px;padding:8px;color:#2b3550}
-.parola{background:#fff;text-align:center;font-size:clamp(44px,15vw,72px);font-weight:700;padding:28px 8px;line-height:1}
+.segnalino{background:#fff;min-height:320px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:40px;font-weight:700;line-height:1}
+/* mostra solo la metà sinistra del token: il personaggio, senza il giocattolo */
+.segnalino i{width:126px;height:240px;background:0 0/auto 240px no-repeat}
 .tok .usato{left:-8%;top:-4%;background:var(--rosa);border:2px solid #fff;border-radius:12px;font-size:11px;font-weight:700;padding:1px 6px}
 .fatto{background:#fff;border-left:6px solid var(--verde);padding:10px;font-size:15px}
 .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -192,6 +194,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const $=id=>document.getElementById(id);
 
 /* ================= passi della notte ================= */
+// cosa deve rispondere la Campanella: chi è morto stanotte con la spada e la parola da mostrare
+function esitoCampanella(){
+  if(S.spada&&!S.fatti.spada)return {testo:'Prima registra il risveglio della spada.'};
+  let v=S.vittima?G(S.vittima):null;
+  // notti iniziate con la versione precedente: la vittima era solo nel testo
+  if(S.vittima===undefined&&S.fatti.spada)v=S.giocatori.find(p=>S.fatti.spada===`muore ${p.nome}`);
+  if(!v||v.stato==='vivo')return {testo:'Stanotte non è morto nessuno',niente:true};   // nessun segnalino da mostrare
+  return {testo:`Morto stanotte: ${v.nome} (${PERS[v.pers]})`,parola:v.pers==='b'?'bambino':'topo'};
+}
 // chi tiene i giocattoli che si svegliano, fissato all'inizio dei risvegli (la Scatola non cambia la notte in corso)
 // Carillon e Scatola già usati non si svegliano più
 const USO_SINGOLO=['c','sc','so'];
@@ -202,7 +213,7 @@ function passi(){
   L.push({k:'spada',img:[IMG.spada],sel:h?1:0,filtro:p=>p.stato==='vivo',
     testo:h?`<b>${esc(h.nome)}</b> ha la spada: indica la persona da uccidere, poi chiude gli occhi`:'Nessuno ha la spada stanotte',
     sotto:h?'Seleziona la persona uccisa dalla spada (o «nessuno»).':'Puoi andare avanti.',
-    fai(sc){if(!sc.length){nota(`Spada (${h?h.nome:'—'}): nessuno muore`);return 'nessuno muore';}
+    fai(sc){S.vittima=sc.length?sc[0]:null;if(!sc.length){nota(`Spada (${h?h.nome:'—'}): nessuno muore`);return 'nessuno muore';}
       const v=G(sc[0]);v.stato='voto';nota(`Spada di ${h.nome}: muore ${v.nome}`);return `muore ${v.nome}`;}});
   const rt=S.giocatori.find(p=>p.pers==='rt');
   L.push({k:'rt',img:[rt?IMG.tok('rt',rt.gioc):IMG.tok('rt','g')],tondo:true,sel:1,filtro:p=>p.stato==='vivo'&&p.pers==='b',
@@ -224,7 +235,7 @@ function passi(){
           if(eff==='t'||eff==='b'){v.pers=v.pers==='rt'?'rt':eff;}
           const e=eff==='t'?'diventa topo':eff==='b'?'diventa bambino':'nessun effetto';
           nota(`Carillon di ${p.nome} su ${v.nome}: ${e}`);return `${v.nome}: ${e}`;}});
-      if(g==='can')L.push({...base,sel:2,filtro:q=>q.stato==='vivo'&&q.id!==p.id,
+      if(g==='can')L.push({...base,segnalino:true,sel:2,filtro:q=>q.stato==='vivo'&&q.id!==p.id,
         testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Cannocchiale</b>`,
         sotto:base.sotto||'Seleziona le due persone osservate.',
         fai(sc){if(!sc.length){nota(`Cannocchiale (${p.nome}): non usato`);return 'non usato';}
@@ -233,8 +244,8 @@ function passi(){
           nota(`Cannocchiale di ${p.nome}: ${r}`);return r;}});
       if(g==='ca')L.push({...base,sel:0,
         testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Campanella</b>`,
-        sotto:base.sotto||'Premi «mostra» e scegli la parola da far vedere.',campanella:true,
-        fai(sc,parola){const t=parola?`mostrato «${parola}»`:'chiamata';nota(`Campanella (${p.nome}): ${t}`);return t;}});
+        sotto:base.sotto||(esitoCampanella().niente?'':'Premi «mostra» e scegli il segnalino da far vedere.'),campanella:true,segnalino:true,
+        fai(sc,parola){const t=esitoCampanella().testo+(parola?`, mostrato «${parola}»`:'');nota(`Campanella (${p.nome}): ${t}`);return t;}});
       if(g==='sc')L.push({...base,sel:2,filtro:()=>true,
         testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Scatola a sorpresa</b>${usato}`,
         sotto:base.sotto||'Seleziona i due giocatori a cui scambiare i giocattoli (anche morti).',
@@ -347,21 +358,27 @@ function disegnaScheda(){
   const imgs=scelti.length?scelti.map(i=>G(i)).map(p=>`<img class="tondo" alt="${esc(p.nome)}" src="${IMG.tok(p.pers,p.gioc)}">`).join(''):
     P.img.map(s=>`<img ${P.tondo?'class="tondo"':''} alt="" src="${s}">`).join('');
   h+=`<div class="icona">${imgs}</div><div class="testo">${P.testo}${P.sotto?`<small>${P.sotto}</small>`:''}</div>`;
-  if(fatto){
+  let niente=false;
+  if(P.campanella){
+    const e=esitoCampanella();niente=!!e.niente;if(niente)ui.mostra=false;
+    h+=`<div class="fatto">${esc(e.testo)}${e.parola?`<br><b>Mostra: ${e.parola}</b>`:niente?'<br><b>Nessun segnalino da mostrare</b>':''}</div>`;
+  }
+  if(P.segnalino&&ui.mostra){
+    const w=ui.parola;
+    h=`<div class="segnalino">${w?`<i style="background-image:url(${IMG.tok(w==='topo'?'t':'b','g')})"></i>${esc(w)}`:'?'}</div>
+      <div class="bottoni">${['topo','bambino'].map(k=>`<button class="pill ${w===k?'attivo':''}" data-parola="${k}">${k}</button>`).join('')}</div>
+      <div class="bottoni ${P.campanella&&!fatto?'':'uno'}"><button class="pill" data-a="mostra">indietro</button>${P.campanella&&!fatto?'<button class="pill forte" data-a="ok">fatto</button>':''}</div>`;
+  }else if(fatto){
     h+=`<div class="fatto">Registrato: ${esc(fatto)}</div>
-      <div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill" data-a="rifai">rifai</button></div>`;
+      <div class="bottoni ${niente?'uno':''}">${niente?'':`<button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button>`}<button class="pill" data-a="rifai">rifai</button></div>`;
   }else if(scelti.length){
     if(P.effetto)h+=`<div class="scelte">${[['t','diventa topo'],['b','diventa bambino'],['n','nessun effetto']].map(([k,l])=>`<button data-eff="${k}" class="${ui.scelta.eff===k?'attivo':''}">${l}</button>`).join('')}</div>`;
     h+=`<div class="bottoni"><button class="pill" data-a="seleziona">cambia</button><button class="pill forte" data-a="conferma" ${P.effetto&&!ui.scelta.eff?'disabled':''}>conferma</button></div>`;
   }else if(P.sel){
     h+=`<div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill" data-a="seleziona">seleziona</button></div>
       <button class="link" data-a="nessuno">nessuno / non usato</button>`;
-  }else if(P.campanella&&ui.mostra){
-    h=`<div class="parola">${ui.parola?esc(ui.parola):'?'}</div>
-      <div class="bottoni">${['topo','bambino'].map(w=>`<button class="pill ${ui.parola===w?'attivo':''}" data-parola="${w}">${w}</button>`).join('')}</div>
-      <div class="bottoni"><button class="pill" data-a="mostra">indietro</button><button class="pill forte" data-a="ok">fatto</button></div>`;
   }else{
-    h+=`<div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill forte" data-a="ok">fatto</button></div>`;
+    h+=`<div class="bottoni ${niente?'uno':''}">${niente?'':`<button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button>`}<button class="pill forte" data-a="ok">fatto</button></div>`;
   }
   sc.innerHTML=h;
 }
@@ -457,6 +474,7 @@ function pulisci(x){
   }
   const fatti={};for(const [k,v] of Object.entries(x.fatti||{}))fatti[k]=String(v);
   return {...nuovo(),giocatori,n:x.n,fase:x.fase,fatti,spada:visti.has(x.spada)?x.spada:null,
+    ...(x.vittima===undefined?{}:{vittima:visti.has(x.vittima)?x.vittima:null}),
     passo:Number.isInteger(x.passo)?Math.max(-1,x.passo):-1,
     passiNotte:Array.isArray(x.passiNotte)?x.passiNotte.filter(q=>q&&visti.has(q.id)&&ha(GIOC,q.g)).map(q=>({g:q.g,id:q.id})):null,
     registro:Array.isArray(x.registro)?x.registro.filter(q=>q).map(q=>({f:String(q.f),t:String(q.t)})):[],
@@ -496,7 +514,7 @@ function vaiFase(dir){
 }
 function avanza(){
   fasi.push(JSON.stringify(S));punto();
-  if(S.fase==='giorno'){S.fase='notte';S.passo=-1;S.fatti={};S.passiNotte=null;}
+  if(S.fase==='giorno'){S.fase='notte';S.passo=-1;S.fatti={};S.passiNotte=null;delete S.vittima;}
   else{S.fase='giorno';S.n++;S.spada=null;S.passo=-1;S.fatti={};}
   ui.sel=null;ui.scelta=null;ui.mostra=false;
   salva();disegna();
