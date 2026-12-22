@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfd7ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Schiaccianoci · master</title>
+<meta name="claude:search" content="Strumento da telefono per il master di un gioco di deduzione sociale a tema Schiaccianoci: bambini, topi e il Re dei Topi seduti attorno a un tavolo ovale. Si preparano i personaggi con il loro giocattolo, si affida la spada di giorno e di notte si guidano i risvegli uno alla volta. Token illustrati ad acquerello su sfondo chiaro di giorno e blu notte di notte.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bar:#cfd7ea; --box:#eef3fc; --ink:#1d1d1f; --tavolo:#5e4c46; --notte:#283e5b;
+  --oro:#f2d091; --blu:#5679a6; --rosso:#d92b29; --rosa:#fbcace; --verde:#286b44; --menta:#adceb0;
+  color-scheme:light;
+}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 "Open Sans",system-ui,-apple-system,sans-serif;overflow:hidden;
+  display:flex;flex-direction:column;transition:background .4s}
+body.notte{background:var(--notte)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+
+/* barra in alto */
+header{background:var(--bar);display:flex;align-items:center;gap:12px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));position:relative;z-index:30}
+#hamb{width:48px;height:44px;border:0;background:none;display:grid;align-content:center;gap:6px;padding:6px}
+#hamb i{display:block;height:5px;border-radius:3px;background:#000}
+#titolo{flex:1;margin:0 8px 0 0;background:var(--box);text-align:center;font-size:20px;font-weight:400;padding:8px 10px}
+#menu{position:absolute;top:100%;left:12px;background:var(--bar);padding:10px;display:none;flex-direction:column;gap:8px;min-width:240px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+#menu.on{display:flex}
+#menu button{background:var(--box);border:0;padding:12px 14px;text-align:left;font-size:17px}
+#menu button:disabled{opacity:.45}
+#menu hr{border:0;border-top:2px solid #b9c3dc;margin:2px 0}
+
+/* tavolo */
+main{flex:1;position:relative;overflow:hidden}
+#tavolo{position:absolute;inset:0}
+#ovale{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--tavolo);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center}
+#centro{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px}
+.etichetta{background:var(--box);padding:10px 14px;font-size:17px;border:0}
+.nota{color:#f6eee8;font-size:14px;max-width:16ch}
+.tok{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;transition:opacity .2s, transform .2s}
+.tok .disco{position:relative;width:var(--s);height:var(--s)}
+.tok img.base{width:100%;height:100%;display:block;border-radius:50%}
+.tok .nome{margin-top:-2px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,.92);padding:0 6px;border-radius:8px;max-width:calc(var(--s) + 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tok .bad{position:absolute;pointer-events:none}
+.tok .spada{width:46%;right:-14%;bottom:-6%}
+.tok .stato{width:56%;left:-14%;bottom:-8%;border-radius:50%}
+.tok.morto img.base{filter:grayscale(1) brightness(.75)}
+.tok.morto .stato{width:62%;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.tok.scelto .disco::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:5px solid var(--rosa);box-shadow:0 0 0 3px #fff}
+.tok.spento{opacity:.35}
+body.selezione .tok:not(.spento) .disco{animation:pulsa 1.2s ease-in-out infinite}
+@keyframes pulsa{50%{transform:scale(1.06)}}
+#piu{position:absolute;border:8px solid var(--bar);background:var(--box);border-radius:50%;display:grid;place-items:center;z-index:5}
+#piu svg{width:55%;height:55%}
+
+/* barra in basso */
+footer{background:var(--bar);display:flex;align-items:center;gap:10px;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));z-index:20}
+.freccia{width:72px;height:48px;border:2.5px solid #000;border-radius:26px;background:none;display:grid;place-items:center;flex:none}
+.freccia svg{width:38px;height:20px}
+.freccia:disabled{opacity:.3}
+#fase{flex:1;background:var(--box);text-align:center;font-size:20px;padding:8px}
+
+/* scheda dei risvegli */
+#scheda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);max-height:94%;overflow:auto;background:var(--bar);padding:14px;display:none;flex-direction:column;gap:12px;z-index:15;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#scheda.on{display:flex}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nav .passo{font-size:14px;color:#3b4660}
+.icona{display:flex;justify-content:center;gap:10px;min-height:90px;align-items:center}
+.icona img{max-height:110px;max-width:45%}
+.icona img.tondo{width:96px;height:96px;border-radius:50%}
+.testo{background:var(--box);padding:12px;text-align:center;font-size:19px}
+.testo small{display:block;font-size:14px;color:#4b5670;margin-top:6px}
+.bottoni{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bottoni.uno{grid-template-columns:1fr}
+.pill{background:var(--box);border:2.5px solid transparent;border-radius:26px;min-height:64px;font-size:19px;padding:8px}
+.pill.attivo,.pill:active{border-color:#000;background:var(--bar)}
+.pill.forte{border-color:#000}
+.link{background:none;border:0;text-decoration:underline;font-size:15px;padding:8px;color:#2b3550}
+.parola{background:#fff;text-align:center;font-size:clamp(44px,15vw,72px);font-weight:700;padding:28px 8px;line-height:1}
+.tok .usato{left:-8%;top:-4%;background:var(--rosa);border:2px solid #fff;border-radius:12px;font-size:11px;font-weight:700;padding:1px 6px}
+.fatto{background:#fff;border-left:6px solid var(--verde);padding:10px;font-size:15px}
+.scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scelte button{background:var(--box);border:2.5px solid transparent;border-radius:16px;padding:8px 4px;font-size:14px}
+.scelte button.attivo{border-color:#000}
+body.mostra #tavolo .tok, body.mostra #ovale, body.mostra #piu{visibility:hidden}
+
+/* banner di selezione */
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46%,200px);background:var(--box);border:2.5px solid #000;border-radius:22px;padding:12px 10px;display:none;flex-direction:column;align-items:center;text-align:center;gap:8px;z-index:16;font-size:16px}
+#banner.on{display:flex}
+#banner .btn{width:100%}
+
+/* fogli e dialoghi */
+.velo{position:fixed;inset:0;background:rgba(20,28,44,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.velo.on{display:flex}
+.foglio{background:#fff;width:min(100%,520px);max-height:92%;overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-top:10px solid var(--bar);display:flex;flex-direction:column;gap:14px}
+.foglio h2{margin:0;font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px}
+.foglio h2 img{width:52px;height:52px;border-radius:50%}
+.foglio label.campo{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
+.foglio input[type=text]{font:inherit;font-size:17px;padding:12px;border:2px solid var(--bar);background:var(--box);border-radius:10px}
+.griglia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.griglia.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opz{background:var(--box);border:3px solid transparent;border-radius:14px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;line-height:1.15;text-align:center}
+.opz img{width:100%;max-width:64px;aspect-ratio:1;border-radius:50%}
+.opz.attivo{border-color:#000;background:var(--bar)}
+.riga{display:flex;gap:10px;flex-wrap:wrap}
+.riga>button{flex:1}
+.btn{min-height:48px;border:0;background:var(--box);border-radius:12px;padding:10px 14px;font-size:16px}
+.btn.prim{background:var(--notte);color:#fff}
+.btn.peric{background:#fde4e4;color:#9b1c1c}
+.registro{display:flex;flex-direction:column;gap:2px;font-size:15px}
+.registro h3{margin:12px 0 2px;font-size:16px;background:var(--bar);padding:4px 8px}
+.registro p{margin:0;padding:3px 8px;border-bottom:1px solid #eef0f5}
+.vuoto{color:#666;font-style:italic}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <button id="hamb" aria-label="Menu"><i></i><i></i><i></i></button>
+  <h1 id="titolo">tavolo di gioco</h1>
+  <nav id="menu"></nav>
+</header>
+<main>
+  <div id="tavolo"><div id="ovale"><div id="centro"></div></div></div>
+  <button id="piu" aria-label="Aggiungi giocatore"><svg viewBox="0 0 10 10"><path d="M5 1v8M1 5h8" stroke="#000" stroke-width="1.1" stroke-linecap="round"/></svg></button>
+  <section id="scheda" aria-live="polite"></section>
+  <div id="banner"><span id="bannerTxt"></span><button class="btn" id="bannerAnn">annulla</button></div>
+</main>
+<footer id="piede">
+  <button class="freccia" id="indietro" aria-label="Fase precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div id="fase">giorno 1</div>
+  <button class="freccia" id="avanti" aria-label="Fase successiva"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</footer>
+<div class="velo" id="velo"><div class="foglio" id="foglio"></div></div>
+
+<script>
+{
+/* ================= dati del gioco ================= */
+const PERS={b:'Bambino',t:'Topo',rt:'Re dei Topi'};
+const GIOC={b:'Bambola di porcellana',c:'Carillon',ca:'Campanella',can:'Cannocchiale',sc:'Scatola a sorpresa',so:'Soldatino di piombo',t:'Trottola',g:'Aeroplano rotto'};
+const ORDINE_GIOC=['c','ca','sc','can','so','b','t','g'];   // ordine dei token nella griglia
+const STATI={vivo:'vivo',voto:'ultimo voto',morto:'morto'};
+const IMG={
+  tok:(c,g)=>`assets/token-personaggio-giocattolo/token-${c}-${g}.png`,
+  spada:'assets/token-spada.png', voto:'assets/token-morto/token-voto.png', morto:'assets/token-morto/token-morto.png'
+};
+const CHIAVE='gm-schiaccianoci-v1';
+
+/* ================= stato ================= */
+const nuovo=()=>({giocatori:[],n:1,fase:'giorno',spada:null,passo:-1,fatti:{},registro:[],prossimoId:1});
+let S=nuovo();
+let annulla=[];      // istantanee per "annulla ultima azione"
+let fasi=[];         // istantanee all'ingresso di ogni fase (per la freccia ←)
+let vista='tavolo';  // 'tavolo' | 'setup'
+let ui={menu:false,sel:null,mostra:false,scelta:null,dialogo:null,parola:null};
+
+const copia=o=>JSON.parse(JSON.stringify(o));
+function salva(){
+  try{localStorage.setItem(CHIAVE,JSON.stringify({S,annulla:annulla.slice(-40),fasi:fasi.slice(-30),vista}));}catch(e){}
+}
+function carica(d){
+  if(d&&d.S){S=d.S;annulla=d.annulla||[];fasi=d.fasi||[];vista=d.vista||'tavolo';}
+}
+function punto(){annulla.push(JSON.stringify(S));if(annulla.length>60)annulla.shift();}
+function cambia(fn){punto();fn();salva();disegna();}
+const G=id=>S.giocatori.find(p=>p.id===id);
+const vivi=()=>S.giocatori.filter(p=>p.stato==='vivo');
+const etichettaFase=()=>`${S.fase} ${S.n}`;
+function nota(txt){S.registro.push({f:etichettaFase(),t:txt});}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ================= passi della notte ================= */
+// chi tiene i giocattoli che si svegliano, fissato all'inizio dei risvegli (la Scatola non cambia la notte in corso)
+// Carillon e Scatola già usati non si svegliano più
+const USO_SINGOLO=['c','sc','so'];
+function elencoGiocattoli(){return S.giocatori.filter(p=>['c','can','ca','sc'].includes(p.gioc)&&!(USO_SINGOLO.includes(p.gioc)&&p.usato)).map(p=>({g:p.gioc,id:p.id}));}
+function passi(){
+  const L=[];
+  const h=G(S.spada);
+  L.push({k:'spada',img:[IMG.spada],sel:h?1:0,filtro:p=>p.stato==='vivo',
+    testo:h?`<b>${esc(h.nome)}</b> ha la spada: indica la persona da uccidere, poi chiude gli occhi`:'Nessuno ha la spada stanotte',
+    sotto:h?'Seleziona la persona uccisa dalla spada (o «nessuno»).':'Puoi andare avanti.',
+    fai(sc){if(!sc.length){nota(`Spada (${h?h.nome:'—'}): nessuno muore`);return 'nessuno muore';}
+      const v=G(sc[0]);v.stato='voto';nota(`Spada di ${h.nome}: muore ${v.nome}`);return `muore ${v.nome}`;}});
+  const rt=S.giocatori.find(p=>p.pers==='rt');
+  L.push({k:'rt',img:[rt?IMG.tok('rt',rt.gioc):IMG.tok('rt','g')],tondo:true,sel:1,filtro:p=>p.stato==='vivo'&&p.pers==='b',
+    testo:'Il <b>Re dei Topi</b> apre gli occhi e sceglie un bambino da convertire',
+    sotto:rt&&rt.stato!=='vivo'?'Il Re dei Topi non è vivo.':'Il token scelto diventa un topo.',
+    fai(sc){if(!sc.length){nota('Re dei Topi: nessuna conversione');return 'nessuna conversione';}
+      const v=G(sc[0]);v.pers='t';nota(`Re dei Topi converte ${v.nome}`);return `${v.nome} ora è un topo`;}});
+  const lista=S.passiNotte||elencoGiocattoli();
+  for(const g of ['c','can','ca','sc']){
+    for(const p of lista.filter(x=>x.g===g).map(x=>G(x.id)).filter(Boolean)){
+      const base={k:`${g}-${p.id}`,img:[IMG.tok(p.pers,g)],tondo:true,chi:p,
+        sotto:p.stato!=='vivo'?`${esc(p.nome)} non è vivo: chiamalo comunque per non svelarlo.`:''};
+      const usato=p.usato?' (già usato)':'';
+      if(g==='c')L.push({...base,sel:1,filtro:q=>q.stato==='vivo'&&q.id!==p.id,effetto:true,
+        testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Carillon</b>${usato}`,
+        sotto:(base.sotto||'Scegli il bersaglio, poi l’effetto da segnare.'),
+        fai(sc,eff){if(!sc.length){nota(`Carillon (${p.nome}): non usato`);return 'non usato';}
+          const v=G(sc[0]);p.usato=true;
+          if(eff==='t'||eff==='b'){v.pers=v.pers==='rt'?'rt':eff;}
+          const e=eff==='t'?'diventa topo':eff==='b'?'diventa bambino':'nessun effetto';
+          nota(`Carillon di ${p.nome} su ${v.nome}: ${e}`);return `${v.nome}: ${e}`;}});
+      if(g==='can')L.push({...base,sel:2,filtro:q=>q.stato==='vivo'&&q.id!==p.id,
+        testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Cannocchiale</b>`,
+        sotto:base.sotto||'Seleziona le due persone osservate.',
+        fai(sc){if(!sc.length){nota(`Cannocchiale (${p.nome}): non usato`);return 'non usato';}
+          const t=sc.map(i=>G(i)).some(q=>q.pers!=='b');
+          const r=`${G(sc[0]).nome} e ${G(sc[1]).nome} (${t?'c’è un topo':'nessun topo'})`;
+          nota(`Cannocchiale di ${p.nome}: ${r}`);return r;}});
+      if(g==='ca')L.push({...base,sel:0,
+        testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Campanella</b>`,
+        sotto:base.sotto||'Premi «mostra» e scegli la parola da far vedere.',campanella:true,
+        fai(sc,parola){const t=parola?`mostrato «${parola}»`:'chiamata';nota(`Campanella (${p.nome}): ${t}`);return t;}});
+      if(g==='sc')L.push({...base,sel:2,filtro:()=>true,
+        testo:`<b>${esc(p.nome)}</b> apre gli occhi: <b>Scatola a sorpresa</b>${usato}`,
+        sotto:base.sotto||'Seleziona i due giocatori a cui scambiare i giocattoli (anche morti).',
+        fai(sc){if(!sc.length){nota(`Scatola (${p.nome}): non usata`);return 'non usata';}
+          const a=G(sc[0]),b=G(sc[1]);p.usato=true;
+          [a.gioc,b.gioc]=[b.gioc,a.gioc];[a.usato,b.usato]=[b.usato,a.usato];
+          nota(`Scatola di ${p.nome}: scambia ${a.nome} e ${b.nome}`);return `scambiati ${a.nome} e ${b.nome}`;}});
+    }
+  }
+  L.push({k:'fine',img:[],sel:0,fine:true,testo:'Tutti aprono gli occhi',sotto:''});
+  return L;
+}
+
+/* ================= disegno ================= */
+function disegna(){
+  const notte=S.fase==='notte'&&vista==='tavolo';
+  document.body.classList.toggle('notte',notte);
+  document.body.classList.toggle('selezione',!!ui.sel);
+  document.body.classList.toggle('mostra',ui.mostra);
+  $('titolo').textContent=vista==='setup'?'set-up personaggi':'tavolo di gioco';
+  $('piede').style.display=vista==='setup'?'none':'flex';
+  $('fase').textContent=etichettaFase();
+  $('indietro').disabled=!fasi.length;
+  disegnaMenu();disegnaTavolo();disegnaScheda();disegnaBanner();
+}
+
+function disegnaMenu(){
+  const m=$('menu');m.classList.toggle('on',ui.menu);
+  m.innerHTML=[
+    vista==='setup'?`<button data-m="tavolo">vai al tavolo di gioco</button>`:`<button data-m="setup">set-up personaggi</button>`,
+    `<button data-m="registro">registro della partita</button>`,
+    `<button data-m="annulla" ${annulla.length?'':'disabled'}>annulla ultima azione</button>`,
+    `<hr><button data-m="nuova">nuova partita</button>`
+  ].join('');
+}
+
+function geometria(){
+  const r=$('tavolo').getBoundingClientRect(),W=r.width,H=r.height,n=Math.max(S.giocatori.length,1);
+  const ow=Math.min(W*0.32,H*0.34),oh=Math.min(H*0.58,ow*3.4);
+  const rx=W*0.34,ry=H*0.40;
+  const per=Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry)));
+  const s=Math.max(46,Math.min(W*0.23,H*0.13,per/n*0.78));
+  return {W,H,ow,oh,rx,ry,s};
+}
+
+function disegnaTavolo(){
+  const t=$('tavolo'),g=geometria(),ov=$('ovale');
+  ov.style.width=g.ow+'px';ov.style.height=g.oh+'px';
+  t.querySelectorAll('.tok').forEach(e=>e.remove());
+  const n=S.giocatori.length;
+  const sel=ui.sel;
+  // posti distribuiti a uguale distanza lungo l'ellisse, il primo in alto a destra, in senso orario
+  const M=720,cum=[0];let px=g.rx*Math.cos(-Math.PI/2),py=g.ry*Math.sin(-Math.PI/2);
+  for(let k=1;k<=M;k++){const a=-Math.PI/2+k/M*2*Math.PI,x=g.rx*Math.cos(a),y=g.ry*Math.sin(a);cum.push(cum[k-1]+Math.hypot(x-px,y-py));px=x;py=y;}
+  const tot=cum[M];
+  const posto=i=>{const L=(i+0.5)/Math.max(n,1)*tot;let k=0;while(k<M&&cum[k+1]<L)k++;const a=-Math.PI/2+k/M*2*Math.PI;return [g.W/2+g.rx*Math.cos(a),g.H/2+g.ry*Math.sin(a)];};
+  S.giocatori.forEach((p,i)=>{
+    const [x,y]=posto(i);
+    const b=document.createElement('button');
+    b.className='tok'+(p.stato==='morto'?' morto':'');
+    if(sel){const ok=sel.passo.filtro?sel.passo.filtro(p):true;if(!ok)b.classList.add('spento');if(sel.scelti.includes(p.id))b.classList.add('scelto');}
+    else if(ui.scelta&&ui.scelta.scelti.includes(p.id))b.classList.add('scelto');
+    b.style.left=x+'px';b.style.top=y+'px';b.style.setProperty('--s',g.s+'px');
+    b.dataset.id=p.id;
+    b.setAttribute('aria-label',`${p.nome}, ${PERS[p.pers]}, ${GIOC[p.gioc]}, ${STATI[p.stato]}`);
+    b.innerHTML=`<span class="disco"><img class="base" alt="" src="${IMG.tok(p.pers,p.gioc)}">`+
+      (p.stato==='voto'?`<img class="bad stato" alt="" src="${IMG.voto}">`:p.stato==='morto'?`<img class="bad stato" alt="" src="${IMG.morto}">`:'')+
+      (p.usato&&USO_SINGOLO.includes(p.gioc)?`<span class="bad usato">usato</span>`:'')+
+      (S.spada===p.id&&vista==='tavolo'?`<img class="bad spada" alt="" src="${IMG.spada}">`:'')+
+      `</span><span class="nome">${esc(p.nome)}</span>`;
+    t.appendChild(b);
+  });
+  // centro del tavolo
+  const c=$('centro');
+  if(vista==='setup'){
+    c.style.marginBottom=vista==="setup"?"30%":"0";
+    c.innerHTML=n?`<span class="nota">${n} giocatori<br>tocca un token per modificarlo</span>`:`<span class="nota">premi + per aggiungere i giocatori</span>`;
+  }else if(!n){
+    c.innerHTML=`<button class="etichetta" data-a="vai-setup">set-up personaggi</button>`;
+  }else if(S.fase==='notte'){
+    c.innerHTML=S.passo<0&&!ui.sel?`<button class="etichetta" data-a="inizia">inizia i risvegli</button>`:'';
+  }else{
+    c.innerHTML=S.spada?`<span class="nota">la spada è a ${esc(G(S.spada).nome)}</span>`:`<span class="nota">tocca un giocatore per dargli la spada</span>`;
+  }
+  // pulsante +
+  const piu=$('piu');piu.style.display=vista==='setup'?'grid':'none';
+  const d=Math.max(56,Math.min(g.s*0.9,84));
+  piu.style.width=piu.style.height=d+'px';
+  piu.style.left=(g.W/2-d/2)+'px';piu.style.top=(g.H/2+g.oh*0.18)+'px';
+}
+
+function disegnaScheda(){
+  const sc=$('scheda');
+  const attiva=vista==='tavolo'&&S.fase==='notte'&&S.passo>=0&&!ui.sel;
+  sc.classList.toggle('on',attiva);
+  if(!attiva){ui.mostra=false;document.body.classList.remove('mostra');return;}
+  const L=passi();if(S.passo>=L.length)S.passo=L.length-1;
+  const P=L[S.passo],fatto=S.fatti[P.k];
+  let h=`<div class="nav"><button class="freccia" data-a="p-prec" ${S.passo?'':'disabled'} aria-label="Risveglio precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <span class="passo">${S.passo+1} / ${L.length}</span>
+    <button class="freccia" data-a="p-succ" ${S.passo<L.length-1?'':'disabled'} aria-label="Risveglio successivo"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+  if(P.fine){
+    const eventi=S.registro.filter(r=>r.f===etichettaFase());
+    h+=`<div class="testo">${P.testo}<small>riepilogo della notte</small></div>
+      <div class="fatto">${eventi.length?eventi.map(e=>esc(e.t)).join('<br>'):'<span class="vuoto">nessun evento registrato</span>'}</div>
+      <div class="bottoni uno"><button class="pill forte" data-a="al-giorno">vai al giorno ${S.n+1}</button></div>`;
+    sc.innerHTML=h;return;
+  }
+  const scelti=ui.scelta&&ui.scelta.k===P.k?ui.scelta.scelti:[];
+  const imgs=scelti.length?scelti.map(i=>G(i)).map(p=>`<img class="tondo" alt="${esc(p.nome)}" src="${IMG.tok(p.pers,p.gioc)}">`).join(''):
+    P.img.map(s=>`<img ${P.tondo?'class="tondo"':''} alt="" src="${s}">`).join('');
+  h+=`<div class="icona">${imgs}</div><div class="testo">${P.testo}${P.sotto?`<small>${P.sotto}</small>`:''}</div>`;
+  if(fatto){
+    h+=`<div class="fatto">Registrato: ${esc(fatto)}</div>
+      <div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill" data-a="rifai">rifai</button></div>`;
+  }else if(scelti.length){
+    if(P.effetto)h+=`<div class="scelte">${[['t','diventa topo'],['b','diventa bambino'],['n','nessun effetto']].map(([k,l])=>`<button data-eff="${k}" class="${ui.scelta.eff===k?'attivo':''}">${l}</button>`).join('')}</div>`;
+    h+=`<div class="bottoni"><button class="pill" data-a="seleziona">cambia</button><button class="pill forte" data-a="conferma" ${P.effetto&&!ui.scelta.eff?'disabled':''}>conferma</button></div>`;
+  }else if(P.sel){
+    h+=`<div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill" data-a="seleziona">seleziona</button></div>
+      <button class="link" data-a="nessuno">nessuno / non usato</button>`;
+  }else if(P.campanella&&ui.mostra){
+    h=`<div class="parola">${ui.parola?esc(ui.parola):'?'}</div>
+      <div class="bottoni">${['topo','bambino'].map(w=>`<button class="pill ${ui.parola===w?'attivo':''}" data-parola="${w}">${w}</button>`).join('')}</div>
+      <div class="bottoni"><button class="pill" data-a="mostra">indietro</button><button class="pill forte" data-a="ok">fatto</button></div>`;
+  }else{
+    h+=`<div class="bottoni"><button class="pill ${ui.mostra?'attivo':''}" data-a="mostra">mostra</button><button class="pill forte" data-a="ok">fatto</button></div>`;
+  }
+  sc.innerHTML=h;
+}
+
+function disegnaBanner(){
+  const b=$('banner');b.classList.toggle('on',!!ui.sel);
+  if(ui.sel){const s=ui.sel;$('bannerTxt').textContent=s.passo.sel===1?'tocca un giocatore':`tocca ${s.passo.sel} giocatori (${s.scelti.length}/${s.passo.sel})`;}
+}
+
+/* ================= fogli ================= */
+function apriFoglio(html){$('foglio').innerHTML=html;$('velo').classList.add('on');}
+function chiudiFoglio(){$('velo').classList.remove('on');ui.dialogo=null;}
+function conferma(testo,si,fn){
+  ui.dialogo={fn};
+  apriFoglio(`<h2>${testo}</h2><div class="riga"><button class="btn" data-f="chiudi">no</button><button class="btn prim" data-f="si">${si}</button></div>`);
+}
+
+let bozza=null;
+function foglioGiocatore(id){
+  const p=id?G(id):null;
+  bozza=p?copia(p):{id:null,nome:'',pers:'b',gioc:'g',stato:'vivo'};
+  disegnaBozza();
+}
+function disegnaBozza(){
+  const b=bozza,nuovoG=!b.id;
+  apriFoglio(`<h2><img alt="" src="${IMG.tok(b.pers,b.gioc)}">${nuovoG?'Nuovo giocatore':'Modifica giocatore'}</h2>
+    <label class="campo">nome giocatore<input type="text" id="fNome" value="${esc(b.nome)}" autocomplete="off" placeholder="es. Clara"></label>
+    <div class="campo"><b>personaggio</b><div class="griglia tre">${Object.entries(PERS).map(([k,l])=>`<button class="opz ${b.pers===k?'attivo':''}" data-pers="${k}"><img alt="" src="${IMG.tok(k,b.gioc)}">${l}</button>`).join('')}</div></div>
+    <div class="campo"><b>giocattolo</b><div class="griglia">${ORDINE_GIOC.map(k=>`<button class="opz ${b.gioc===k?'attivo':''}" data-gioc="${k}"><img alt="" src="${IMG.tok(b.pers,k)}">${GIOC[k]}</button>`).join('')}</div></div>
+    <div class="campo"><b>stato</b><div class="griglia tre">${Object.entries(STATI).map(([k,l])=>`<button class="opz ${b.stato===k?'attivo':''}" data-stato="${k}">${k==='vivo'?`<img alt="" src="${IMG.tok(b.pers,b.gioc)}">`:`<img alt="" src="${k==='voto'?IMG.voto:IMG.morto}">`}${l}</button>`).join('')}</div></div>
+    ${nuovoG?'':`<div class="riga"><button class="btn" data-f="su">◀ sposta</button><button class="btn" data-f="giu">sposta ▶</button></div>`}
+    <div class="riga">${nuovoG?'':'<button class="btn peric" data-f="elimina">elimina</button>'}<button class="btn" data-f="chiudi">chiudi</button><button class="btn prim" data-f="salvaG">salva</button></div>`);
+}
+function foglioAzioni(id){
+  const p=G(id);
+  apriFoglio(`<h2><img alt="" src="${IMG.tok(p.pers,p.gioc)}">${esc(p.nome)}</h2>
+    <div style="font-size:15px">${PERS[p.pers]} · ${GIOC[p.gioc]}${p.usato?' (usato)':''}</div>
+    ${S.fase==='giorno'&&(p.stato==='vivo'||S.spada===id)?`<button class="btn prim" data-f="spada" data-id="${id}">${S.spada===id?'togli la spada':'dai la spada'}</button>`:''}
+    ${USO_SINGOLO.includes(p.gioc)?`<button class="btn" data-f="usato" data-id="${id}">${p.usato?`${GIOC[p.gioc]}: segna come non usato`:`${GIOC[p.gioc]}: segna come usato`}</button>`:''}
+    <div class="campo"><b>stato</b><div class="griglia tre">${Object.entries(STATI).map(([k,l])=>`<button class="opz ${p.stato===k?'attivo':''}" data-setstato="${k}" data-id="${id}">${k==='vivo'?`<img alt="" src="${IMG.tok(p.pers,p.gioc)}">`:`<img alt="" src="${k==='voto'?IMG.voto:IMG.morto}">`}${l}</button>`).join('')}</div></div>
+    <div class="riga"><button class="btn" data-f="modifica" data-id="${id}">modifica</button><button class="btn" data-f="chiudi">chiudi</button></div>`);
+}
+function foglioRegistro(){
+  const gruppi=[];for(const r of S.registro){const u=gruppi[gruppi.length-1];if(u&&u.f===r.f)u.t.push(r.t);else gruppi.push({f:r.f,t:[r.t]});}
+  apriFoglio(`<h2>Registro della partita</h2><div class="registro">${gruppi.length?gruppi.map(g=>`<h3>${esc(g.f)}</h3>${g.t.map(t=>`<p>${esc(t)}</p>`).join('')}`).join(''):'<p class="vuoto">ancora vuoto</p>'}</div>
+    <button class="btn" data-f="chiudi">chiudi</button>`);
+}
+
+/* ================= azioni ================= */
+function vaiFase(dir){
+  if(dir>0){
+    if(S.fase==='notte'&&S.passo>=0&&!S.fatti.fine&&S.passo<passi().length-1){
+      return conferma('I risvegli non sono finiti. Passare comunque al giorno?','passa',()=>avanza());
+    }
+    avanza();
+  }else{
+    if(!fasi.length)return;
+    conferma(`Tornare a ${(()=>{const x=JSON.parse(fasi[fasi.length-1]);return x.fase+' '+x.n;})()}? Le azioni di ${etichettaFase()} vengono annullate.`,'torna',()=>{
+      S=JSON.parse(fasi.pop());annulla=[];ui.sel=null;ui.scelta=null;salva();disegna();});
+  }
+}
+function avanza(){
+  fasi.push(JSON.stringify(S));punto();
+  if(S.fase==='giorno'){S.fase='notte';S.passo=-1;S.fatti={};S.passiNotte=null;}
+  else{S.fase='giorno';S.n++;S.spada=null;S.passo=-1;S.fatti={};}
+  ui.sel=null;ui.scelta=null;ui.mostra=false;
+  salva();disegna();
+}
+
+function clicTok(id){
+  if(ui.sel){
+    const s=ui.sel,p=G(id);
+    if(s.passo.filtro&&!s.passo.filtro(p))return;
+    const i=s.scelti.indexOf(id);
+    if(i>=0)s.scelti.splice(i,1);else if(s.scelti.length<s.passo.sel)s.scelti.push(id);
+    if(s.scelti.length===s.passo.sel){ui.scelta={k:s.passo.k,scelti:s.scelti.slice(),eff:null};ui.sel=null;}
+    disegna();return;
+  }
+  if(vista==='setup')return foglioGiocatore(id);
+  foglioAzioni(id);
+}
+
+function registraPasso(scelti,eff){
+  const L=passi(),P=L[S.passo];
+  cambia(()=>{S.fatti[P.k]=P.fai(scelti,eff);ui.scelta=null;ui.mostra=false;});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');
+  if(!e.target.closest('#menu')&&!e.target.closest('#hamb')&&ui.menu){ui.menu=false;disegnaMenu();}
+  if(!t)return;
+  if(t.id==='hamb'){ui.menu=!ui.menu;disegnaMenu();return;}
+  if(t.dataset.m){
+    ui.menu=false;const m=t.dataset.m;
+    if(m==='setup'||m==='tavolo'){vista=m;ui.sel=null;salva();disegna();}
+    else if(m==='registro'){disegnaMenu();foglioRegistro();}
+    else if(m==='annulla'){if(annulla.length){S=JSON.parse(annulla.pop());ui.sel=null;ui.scelta=null;salva();disegna();}}
+    else if(m==='nuova'){disegnaMenu();conferma('Iniziare una nuova partita?','sì, nuova',()=>{
+      const tieni=S.giocatori.map(p=>({...p,pers:'b',gioc:'g',stato:'vivo',usato:false}));
+      ui.dialogo=null;
+      conferma('Tenere gli stessi giocatori (personaggi e giocattoli azzerati)?','tieni i nomi',()=>{S=nuovo();S.giocatori=tieni;S.prossimoId=Math.max(0,...tieni.map(p=>p.id))+1;annulla=[];fasi=[];vista='setup';salva();disegna();});
+      ui.dialogo.no=()=>{S=nuovo();annulla=[];fasi=[];vista='setup';salva();disegna();};
+      return 'resta';});}
+    return;
+  }
+  if(t.classList.contains('tok'))return clicTok(+t.dataset.id);
+  if(t.id==='piu')return foglioGiocatore(null);
+  if(t.id==='avanti')return vaiFase(1);
+  if(t.id==='indietro')return vaiFase(-1);
+  if(t.id==='bannerAnn'){ui.sel=null;disegna();return;}
+  // scheda della notte
+  const a=t.dataset.a;
+  if(a){
+    const L=passi(),P=L[Math.max(S.passo,0)];
+    if(a==='vai-setup'){vista='setup';salva();disegna();}
+    else if(a==='inizia'){cambia(()=>{S.passo=0;S.passiNotte=elencoGiocattoli();});}
+    else if(a==='p-prec'){S.passo=Math.max(0,S.passo-1);ui.scelta=null;ui.mostra=false;salva();disegna();}
+    else if(a==='p-succ'){S.passo=Math.min(L.length-1,S.passo+1);ui.scelta=null;ui.mostra=false;salva();disegna();}
+    else if(a==='mostra'){ui.mostra=!ui.mostra;ui.parola=null;disegna();}
+    else if(a==='seleziona'){ui.mostra=false;ui.scelta=null;ui.sel={passo:P,scelti:[]};disegna();}
+    else if(a==='nessuno')registraPasso([]);
+    else if(a==='ok'){registraPasso([],ui.parola);ui.parola=null;}
+    else if(a==='conferma'&&ui.scelta)registraPasso(ui.scelta.scelti,ui.scelta.eff);
+    else if(a==='rifai'){
+      // torna allo stato prima di questo passo: annulla l'ultima azione se era proprio questa
+      conferma('Rifare questo risveglio? Viene annullato quanto registrato qui (e ciò che è venuto dopo).','rifai',()=>{
+        while(annulla.length&&S.fatti[P.k]!==undefined){S=JSON.parse(annulla.pop());}
+        S.passo=L.indexOf(P);ui.scelta=null;salva();disegna();});
+    }
+    else if(a==='al-giorno'){S.fatti.fine='ok';avanza();}
+    return;
+  }
+  if(t.dataset.parola){ui.parola=t.dataset.parola;disegnaScheda();return;}
+  if(t.dataset.eff&&ui.scelta){ui.scelta.eff=t.dataset.eff;disegnaScheda();return;}
+  // fogli
+  if(t.dataset.pers&&bozza){bozza.nome=$('fNome').value;bozza.pers=t.dataset.pers;disegnaBozza();return;}
+  if(t.dataset.gioc&&bozza){bozza.nome=$('fNome').value;bozza.gioc=t.dataset.gioc;disegnaBozza();return;}
+  if(t.dataset.stato&&bozza){bozza.nome=$('fNome').value;bozza.stato=t.dataset.stato;disegnaBozza();return;}
+  if(t.dataset.setstato){const id=+t.dataset.id,k=t.dataset.setstato;cambia(()=>{const p=G(id);if(p.stato!==k){p.stato=k;nota(`${p.nome}: ${STATI[k]}`);}if(k!=='vivo'&&S.spada===id&&S.fase==='giorno')S.spada=null;});foglioAzioni(id);return;}
+  const f=t.dataset.f;
+  if(!f)return;
+  if(f==='chiudi'){const no=ui.dialogo&&ui.dialogo.no;chiudiFoglio();bozza=null;if(no)no();return;}
+  if(f==='si'){const fn=ui.dialogo&&ui.dialogo.fn;chiudiFoglio();if(fn&&fn()==='resta')return;return;}
+  if(f==='spada'){const id=+t.dataset.id;cambia(()=>{if(S.spada===id){S.spada=null;nota(`Spada tolta a ${G(id).nome}`);}else{S.spada=id;nota(`Spada affidata a ${G(id).nome}`);}});chiudiFoglio();return;}
+  if(f==='usato'){const id=+t.dataset.id;cambia(()=>{const p=G(id);p.usato=!p.usato;nota(`${GIOC[p.gioc]} di ${p.nome}: ${p.usato?'usato':'non usato'}`);});foglioAzioni(id);return;}
+  if(f==='modifica'){foglioGiocatore(+t.dataset.id);return;}
+  if(f==='salvaG'){
+    bozza.nome=$('fNome').value.trim()||`Giocatore ${S.giocatori.length+(bozza.id?0:1)}`;
+    const b=bozza;
+    cambia(()=>{if(b.id){Object.assign(G(b.id),b);}else{b.id=S.prossimoId++;b.usato=false;S.giocatori.push(b);}});
+    chiudiFoglio();bozza=null;return;
+  }
+  if(f==='elimina'){const id=bozza.id;cambia(()=>{S.giocatori=S.giocatori.filter(p=>p.id!==id);if(S.spada===id)S.spada=null;});chiudiFoglio();bozza=null;return;}
+  if(f==='su'||f==='giu'){
+    bozza.nome=$('fNome').value;
+    const i=S.giocatori.findIndex(p=>p.id===bozza.id),j=f==='su'?i-1:i+1;
+    if(j<0||j>=S.giocatori.length)return;
+    cambia(()=>{const A=S.giocatori;[A[i],A[j]]=[A[j],A[i]];});
+    disegnaBozza();return;
+  }
+});
+$('velo').addEventListener('click',e=>{if(e.target.id==='velo'){const no=ui.dialogo&&ui.dialogo.no;chiudiFoglio();bozza=null;if(no)no();}});
+new ResizeObserver(()=>disegnaTavolo()).observe($('tavolo'));
+
+/* ================= avvio ================= */
+function avvia(d){
+  try{carica(d&&d.S?d:JSON.parse(localStorage.getItem(CHIAVE)||'null'));}catch(e){}
+  if(!S.giocatori.length)vista='setup';
+  disegna();
+}
+window.claude?.hot?.snapshot?.(()=>({S,annulla:annulla.slice(-40),fasi:fasi.slice(-30),vista}));
+window.claude?.hot?.ready?window.claude.hot.ready(avvia):avvia(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
