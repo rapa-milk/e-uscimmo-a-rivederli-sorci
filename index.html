@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#cfd7ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Schiaccianoci · master</title>
+<meta name="apple-mobile-web-app-title" content="Sorci">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="assets/icone/icona-192.png">
+<link rel="apple-touch-icon" href="assets/icone/icona-180.png">
+<title>E uscimmo a rivederli sorci</title>
 <meta name="claude:search" content="Strumento da telefono per il master di un gioco di deduzione sociale a tema Schiaccianoci: bambini, topi e il Re dei Topi seduti attorno a un tavolo ovale. Si preparano i personaggi con il loro giocattolo, si affida la spada di giorno e di notte si guidano i risvegli uno alla volta. Token illustrati ad acquerello su sfondo chiaro di giorno e blu notte di notte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -115,6 +119,12 @@ body.mostra #tavolo .tok, body.mostra #ovale, body.mostra #piu{visibility:hidden
 .registro{display:flex;flex-direction:column;gap:2px;font-size:15px}
 .registro h3{margin:12px 0 2px;font-size:16px;background:var(--bar);padding:4px 8px}
 .registro p{margin:0;padding:3px 8px;border-bottom:1px solid #eef0f5}
+#avviso{background:#fde4e4;color:#7d1414;padding:10px 14px;font-size:15px;z-index:19}
+#avviso[hidden]{display:none}
+.partita{background:var(--box);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.partita b{font-size:16px}
+.partita .btn{background:#fff}
+.foglio p{margin:0;font-size:15px}
 .vuoto{color:#666;font-style:italic}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -125,6 +135,8 @@ body.mostra #tavolo .tok, body.mostra #ovale, body.mostra #piu{visibility:hidden
   <h1 id="titolo">tavolo di gioco</h1>
   <nav id="menu"></nav>
 </header>
+<div id="avviso" role="alert" hidden></div>
+<input type="file" id="fileBackup" accept=".json,application/json" hidden>
 <main>
   <div id="tavolo"><div id="ovale"><div id="centro"></div></div></div>
   <button id="piu" aria-label="Aggiungi giocatore"><svg viewBox="0 0 10 10"><path d="M5 1v8M1 5h8" stroke="#000" stroke-width="1.1" stroke-linecap="round"/></svg></button>
@@ -149,10 +161,12 @@ const IMG={
   tok:(c,g)=>`assets/token-personaggio-giocattolo/token-${c}-${g}.png`,
   spada:'assets/token-spada.png', voto:'assets/token-morto/token-voto.png', morto:'assets/token-morto/token-morto.png'
 };
-const CHIAVE='gm-schiaccianoci-v1';
+const CHIAVE='gm-schiaccianoci-v1';            // partita in corso: non cambiare, o si perdono i salvataggi
+const CHIAVE_ARCH='gm-schiaccianoci-archivio-v1'; // partite salvate
 
 /* ================= stato ================= */
-const nuovo=()=>({giocatori:[],n:1,fase:'giorno',spada:null,passo:-1,fatti:{},registro:[],prossimoId:1});
+const nuovoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const nuovo=()=>({giocatori:[],n:1,fase:'giorno',spada:null,passo:-1,fatti:{},registro:[],prossimoId:1,id:nuovoId(),iniziata:Date.now()});
 let S=nuovo();
 let annulla=[];      // istantanee per "annulla ultima azione"
 let fasi=[];         // istantanee all'ingresso di ogni fase (per la freccia ←)
@@ -161,10 +175,12 @@ let ui={menu:false,sel:null,mostra:false,scelta:null,dialogo:null,parola:null};
 
 const copia=o=>JSON.parse(JSON.stringify(o));
 function salva(){
-  try{localStorage.setItem(CHIAVE,JSON.stringify({S,annulla:annulla.slice(-40),fasi:fasi.slice(-30),vista}));}catch(e){}
+  try{localStorage.setItem(CHIAVE,JSON.stringify({S,annulla:annulla.slice(-40),fasi:fasi.slice(-30),vista}));avvisa('');return true;}
+  catch(e){avvisa('Attenzione: la partita non viene salvata su questo telefono. Apri «partite e backup» ed esporta un backup.');return false;}
 }
+function avvisa(t){const a=$('avviso');a.textContent=t;a.hidden=!t;}
 function carica(d){
-  if(d&&d.S){S=d.S;annulla=d.annulla||[];fasi=d.fasi||[];vista=d.vista||'tavolo';}
+  if(d&&d.S){S=d.S;S.id=S.id||nuovoId();annulla=d.annulla||[];fasi=d.fasi||[];vista=d.vista||'tavolo';}
 }
 function punto(){annulla.push(JSON.stringify(S));if(annulla.length>60)annulla.shift();}
 function cambia(fn){punto();fn();salva();disegna();}
@@ -250,6 +266,7 @@ function disegnaMenu(){
   m.innerHTML=[
     vista==='setup'?`<button data-m="tavolo">vai al tavolo di gioco</button>`:`<button data-m="setup">set-up personaggi</button>`,
     `<button data-m="registro">registro della partita</button>`,
+    `<button data-m="partite">partite e backup</button>`,
     `<button data-m="annulla" ${annulla.length?'':'disabled'}>annulla ultima azione</button>`,
     `<hr><button data-m="nuova">nuova partita</button>`
   ].join('');
@@ -292,9 +309,8 @@ function disegnaTavolo(){
     t.appendChild(b);
   });
   // centro del tavolo
-  const c=$('centro');
+  const c=$('centro');c.style.marginBottom=vista==='setup'?'30%':'0';
   if(vista==='setup'){
-    c.style.marginBottom=vista==="setup"?"30%":"0";
     c.innerHTML=n?`<span class="nota">${n} giocatori<br>tocca un token per modificarlo</span>`:`<span class="nota">premi + per aggiungere i giocatori</span>`;
   }else if(!n){
     c.innerHTML=`<button class="etichetta" data-a="vai-setup">set-up personaggi</button>`;
@@ -388,10 +404,81 @@ function foglioAzioni(id){
     <div class="campo"><b>stato</b><div class="griglia tre">${Object.entries(STATI).map(([k,l])=>`<button class="opz ${p.stato===k?'attivo':''}" data-setstato="${k}" data-id="${id}">${k==='vivo'?`<img alt="" src="${IMG.tok(p.pers,p.gioc)}">`:`<img alt="" src="${k==='voto'?IMG.voto:IMG.morto}">`}${l}</button>`).join('')}</div></div>
     <div class="riga"><button class="btn" data-f="modifica" data-id="${id}">modifica</button><button class="btn" data-f="chiudi">chiudi</button></div>`);
 }
-function foglioRegistro(){
-  const gruppi=[];for(const r of S.registro){const u=gruppi[gruppi.length-1];if(u&&u.f===r.f)u.t.push(r.t);else gruppi.push({f:r.f,t:[r.t]});}
+function foglioRegistro(R=S,torna=false){
+  const gruppi=[];for(const r of R.registro){const u=gruppi[gruppi.length-1];if(u&&u.f===r.f)u.t.push(r.t);else gruppi.push({f:r.f,t:[r.t]});}
   apriFoglio(`<h2>Registro della partita</h2><div class="registro">${gruppi.length?gruppi.map(g=>`<h3>${esc(g.f)}</h3>${g.t.map(t=>`<p>${esc(t)}</p>`).join('')}`).join(''):'<p class="vuoto">ancora vuoto</p>'}</div>
+    <button class="btn" data-f="${torna?'partite':'chiudi'}">${torna?'indietro':'chiudi'}</button>`);
+}
+
+/* ================= archivio e backup ================= */
+function leggiArchivio(){try{const a=JSON.parse(localStorage.getItem(CHIAVE_ARCH)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
+function scriviArchivio(a){
+  try{localStorage.setItem(CHIAVE_ARCH,JSON.stringify(a));return true;}
+  catch(e){avvisa('Non riesco a scrivere l’archivio: spazio esaurito o salvataggio bloccato. Non è stato cambiato nulla.');return false;}
+}
+// vale la pena conservarla solo se è stata giocata o se i personaggi sono stati assegnati
+const daConservare=x=>x.registro.length>0||x.fase==='notte'||x.n>1||x.giocatori.some(p=>p.pers!=='b'||p.gioc!=='g');
+const conAttuale=a=>daConservare(S)?[{S:copia(S),quando:Date.now()},...a.filter(x=>x.S.id!==S.id)]:a;
+function apriPartita(x,v){S=x;annulla=[];fasi=[];vista=v;ui.sel=null;ui.scelta=null;ui.mostra=false;ui.parola=null;salva();disegna();}
+function iniziaNuova(giocatori){
+  if(!scriviArchivio(conAttuale(leggiArchivio())))return;
+  const x=nuovo();x.giocatori=giocatori;x.prossimoId=Math.max(0,...giocatori.map(p=>p.id))+1;
+  apriPartita(x,'setup');
+}
+const dataBreve=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function foglioPartite(msg){
+  const a=leggiArchivio();
+  apriFoglio(`<h2>Partite e backup</h2>${msg?`<div class="fatto">${esc(msg)}</div>`:''}
+    <div class="partita"><b>In corso: ${esc(etichettaFase())}</b><span>${S.giocatori.length} giocatori</span></div>
+    ${a.map(x=>`<div class="partita"><b>${esc(dataBreve(x.quando))} · ${esc(x.S.fase+' '+x.S.n)}</b>
+      <span>${esc(x.S.giocatori.map(p=>p.nome).join(', '))||'nessun giocatore'}</span>
+      <div class="riga"><button class="btn" data-f="arch-reg" data-pid="${esc(x.S.id)}">registro</button><button class="btn" data-f="arch-apri" data-pid="${esc(x.S.id)}">riapri</button><button class="btn peric" data-f="arch-via" data-pid="${esc(x.S.id)}">elimina</button></div></div>`).join('')||'<p class="vuoto">Nessuna partita salvata: quando inizi una nuova partita, la vecchia finisce qui.</p>'}
+    <div class="riga"><button class="btn prim" data-f="esporta">esporta backup</button><button class="btn" data-f="importa">importa backup</button></div>
+    <p>Il backup contiene la partita in corso e quelle salvate. Fallo prima di cambiare telefono o di togliere l’app dalla Home.</p>
     <button class="btn" data-f="chiudi">chiudi</button>`);
+}
+async function esporta(){
+  const testo=JSON.stringify({app:'sorci',versione:1,partite:[{S,quando:Date.now()},...leggiArchivio()]});
+  const d=new Date(),due=n=>String(n).padStart(2,'0');
+  const file=new File([testo],`sorci-${d.getFullYear()}-${due(d.getMonth()+1)}-${due(d.getDate())}.json`,{type:'application/json'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return;}catch(e){if(e.name==='AbortError')return;}
+  }
+  const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;document.body.appendChild(l);l.click();l.remove();
+  setTimeout(()=>URL.revokeObjectURL(l.href),60000);
+}
+// ricostruisce una partita letta da file tenendo solo valori validi; null se non è una partita
+function pulisci(x){
+  if(!x||!Array.isArray(x.giocatori)||!['giorno','notte'].includes(x.fase)||!Number.isInteger(x.n)||x.n<1)return null;
+  const ha=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),visti=new Set(),giocatori=[];
+  for(const p of x.giocatori){
+    if(!p||!Number.isInteger(p.id)||visti.has(p.id)||!ha(PERS,p.pers)||!ha(GIOC,p.gioc)||!ha(STATI,p.stato))return null;
+    visti.add(p.id);giocatori.push({id:p.id,nome:String(p.nome),pers:p.pers,gioc:p.gioc,stato:p.stato,usato:!!p.usato});
+  }
+  const fatti={};for(const [k,v] of Object.entries(x.fatti||{}))fatti[k]=String(v);
+  return {...nuovo(),giocatori,n:x.n,fase:x.fase,fatti,spada:visti.has(x.spada)?x.spada:null,
+    passo:Number.isInteger(x.passo)?Math.max(-1,x.passo):-1,
+    passiNotte:Array.isArray(x.passiNotte)?x.passiNotte.filter(q=>q&&visti.has(q.id)&&ha(GIOC,q.g)).map(q=>({g:q.g,id:q.id})):null,
+    registro:Array.isArray(x.registro)?x.registro.filter(q=>q).map(q=>({f:String(q.f),t:String(q.t)})):[],
+    prossimoId:Math.max(0,...visti)+1,id:typeof x.id==='string'?x.id:nuovoId(),iniziata:Number(x.iniziata)||Date.now()};
+}
+async function importa(file){
+  let dati=null;try{dati=JSON.parse(await file.text());}catch(e){}
+  if(!dati||dati.app!=='sorci'||!Array.isArray(dati.partite))return foglioPartite('Questo file non è un backup dell’app. Non è stato cambiato nulla.');
+  const a=leggiArchivio(),firma=x=>JSON.stringify(pulisci({...x,iniziata:1}));
+  let nuove=0,doppie=0,rotte=0;
+  for(const v of dati.partite){
+    const x=pulisci(v&&v.S);
+    if(!x){rotte++;continue;}
+    if(!daConservare(x))continue;
+    const stessa=[S,...a.map(q=>q.S)].filter(q=>q.id===x.id);
+    if(stessa.some(q=>firma(q)===firma(x))){doppie++;continue;}
+    if(stessa.length)x.id=nuovoId();   // stessa partita ma a un punto diverso: si tengono entrambe
+    a.push({S:x,quando:Number(v.quando)||Date.now()});nuove++;
+  }
+  a.sort((p,q)=>q.quando-p.quando);
+  if(nuove&&!scriviArchivio(a))return chiudiFoglio();
+  foglioPartite(`Partite aggiunte: ${nuove}.${doppie?` Già presenti: ${doppie}.`:''}${rotte?` Non leggibili: ${rotte}.`:''}`);
 }
 
 /* ================= azioni ================= */
@@ -442,12 +529,13 @@ document.addEventListener('click',e=>{
     ui.menu=false;const m=t.dataset.m;
     if(m==='setup'||m==='tavolo'){vista=m;ui.sel=null;salva();disegna();}
     else if(m==='registro'){disegnaMenu();foglioRegistro();}
+    else if(m==='partite'){disegnaMenu();foglioPartite();}
     else if(m==='annulla'){if(annulla.length){S=JSON.parse(annulla.pop());ui.sel=null;ui.scelta=null;salva();disegna();}}
-    else if(m==='nuova'){disegnaMenu();conferma('Iniziare una nuova partita?','sì, nuova',()=>{
+    else if(m==='nuova'){disegnaMenu();conferma('Iniziare una nuova partita? Quella attuale resta in «partite e backup».','sì, nuova',()=>{
       const tieni=S.giocatori.map(p=>({...p,pers:'b',gioc:'g',stato:'vivo',usato:false}));
       ui.dialogo=null;
-      conferma('Tenere gli stessi giocatori (personaggi e giocattoli azzerati)?','tieni i nomi',()=>{S=nuovo();S.giocatori=tieni;S.prossimoId=Math.max(0,...tieni.map(p=>p.id))+1;annulla=[];fasi=[];vista='setup';salva();disegna();});
-      ui.dialogo.no=()=>{S=nuovo();annulla=[];fasi=[];vista='setup';salva();disegna();};
+      conferma('Tenere gli stessi giocatori (personaggi e giocattoli azzerati)?','tieni i nomi',()=>iniziaNuova(tieni));
+      ui.dialogo.no=()=>iniziaNuova([]);
       return 'resta';});}
     return;
   }
@@ -491,6 +579,17 @@ document.addEventListener('click',e=>{
   if(f==='si'){const fn=ui.dialogo&&ui.dialogo.fn;chiudiFoglio();if(fn&&fn()==='resta')return;return;}
   if(f==='spada'){const id=+t.dataset.id;cambia(()=>{if(S.spada===id){S.spada=null;nota(`Spada tolta a ${G(id).nome}`);}else{S.spada=id;nota(`Spada affidata a ${G(id).nome}`);}});chiudiFoglio();return;}
   if(f==='usato'){const id=+t.dataset.id;cambia(()=>{const p=G(id);p.usato=!p.usato;nota(`${GIOC[p.gioc]} di ${p.nome}: ${p.usato?'usato':'non usato'}`);});foglioAzioni(id);return;}
+  if(f==='partite')return foglioPartite();
+  if(f==='esporta'){esporta();return;}
+  if(f==='importa'){$('fileBackup').click();return;}
+  if(f.startsWith('arch-')){
+    const a=leggiArchivio(),x=a.find(q=>q.S.id===t.dataset.pid);if(!x)return foglioPartite();
+    if(f==='arch-reg')return foglioRegistro(x.S,true);
+    if(f==='arch-apri'){if(scriviArchivio(conAttuale(a.filter(q=>q!==x))))apriPartita(x.S,'tavolo');chiudiFoglio();return;}
+    conferma('Eliminare questa partita salvata? Non si può recuperare.','elimina',()=>{scriviArchivio(leggiArchivio().filter(q=>q.S.id!==x.S.id));foglioPartite();});
+    ui.dialogo.no=()=>foglioPartite();
+    return;
+  }
   if(f==='modifica'){foglioGiocatore(+t.dataset.id);return;}
   if(f==='salvaG'){
     bozza.nome=$('fNome').value.trim()||`Giocatore ${S.giocatori.length+(bozza.id?0:1)}`;
@@ -509,6 +608,13 @@ document.addEventListener('click',e=>{
 });
 $('velo').addEventListener('click',e=>{if(e.target.id==='velo'){const no=ui.dialogo&&ui.dialogo.no;chiudiFoglio();bozza=null;if(no)no();}});
 new ResizeObserver(()=>disegnaTavolo()).observe($('tavolo'));
+
+$('fileBackup').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importa(f);});
+
+/* ================= app installata ================= */
+// chiede al browser di non cancellare le partite; al primo tocco, perché alcuni browser lo vogliono così
+document.addEventListener('click',()=>{navigator.storage?.persist?.().catch(()=>{});},{once:true});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ================= avvio ================= */
 function avvia(d){
