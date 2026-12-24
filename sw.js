@@ -5,7 +5,8 @@
 const CACHE='sorci-app';
 const PERS=['b','t','rt'], GIOC=['b','c','ca','can','sc','so','t','g'];
 const FILE=[
-  './','manifest.webmanifest',
+  './','giocatori.html','manifest.webmanifest',
+  ...['scatola','carillon','cannocchiale','campanella','soldatino','bambola','trottola','giocattolo-rotto'].map(g=>`assets/giocattoli/${g}.png`),
   'assets/icone/icona-180.png','assets/icone/icona-192.png','assets/icone/icona-512.png','assets/icone/icona-android-512.png',
   'assets/tavolo-legno.png','assets/token-topo-mostra.png','assets/token-bambino-mostra.png',
   'assets/token-spada.png','assets/token-morto/token-voto.png','assets/token-morto/token-morto.png',
@@ -19,9 +20,11 @@ self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 
 async function pagina(e){
   const c=await caches.open(CACHE);
-  const rete=fetch(e.request.url,{cache:'no-cache'}).then(async r=>{if(r.ok)await c.put('./',r.clone());return r;});
+  // due pagine distinte: l'app del master e le regole per i giocatori
+  const nome=/\/giocatori(\.html)?$/.test(new URL(e.request.url).pathname)?'giocatori.html':'./';
+  const rete=fetch(e.request.url,{cache:'no-cache'}).then(async r=>{if(r.ok)await c.put(nome,r.clone());return r;});
   e.waitUntil(rete.catch(()=>{}));
-  const copia=await c.match('./');
+  const copia=await c.match(nome);
   if(!copia)return rete;
   const tardi=new Promise(ok=>setTimeout(()=>ok(null),ATTESA));
   const r=await Promise.race([rete.catch(()=>null),tardi]);
