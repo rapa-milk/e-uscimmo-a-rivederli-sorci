@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#cfd7ea">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sorci">
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,40 +12,42 @@
 <title>E uscimmo a rivederli sorci</title>
 <meta name="claude:search" content="Strumento da telefono per il master di un gioco di deduzione sociale a tema Schiaccianoci: bambini, topi e il Re dei Topi seduti attorno a un tavolo ovale. Si preparano i personaggi con il loro giocattolo, si affida la spada di giorno e di notte si guidano i risvegli uno alla volta. Token illustrati ad acquerello su sfondo chiaro di giorno e blu notte di notte.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bar:#cfd7ea; --box:#eef3fc; --ink:#1d1d1f; --tavolo:#5e4c46; --notte:#283e5b;
+  --bar:#cfd7ea; --box:#f1f5fd; --ink:#1d1d1f; --legno:#d9a566; --notte:#283e5b;
   --oro:#f2d091; --blu:#5679a6; --rosso:#d92b29; --rosa:#fbcace; --verde:#286b44; --menta:#adceb0;
   color-scheme:light;
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 "Open Sans",system-ui,-apple-system,sans-serif;overflow:hidden;
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 "Noto Serif",Georgia,"Times New Roman",serif;overflow:hidden;
   display:flex;flex-direction:column;transition:background .4s}
 body.notte{background:var(--notte)}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
 
 /* barra in alto */
-header{background:var(--bar);display:flex;align-items:center;gap:12px;padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));position:relative;z-index:30}
-#hamb{width:48px;height:44px;border:0;background:none;display:grid;align-content:center;gap:6px;padding:6px}
-#hamb i{display:block;height:5px;border-radius:3px;background:#000}
-#titolo{flex:1;margin:0 8px 0 0;background:var(--box);text-align:center;font-size:20px;font-weight:400;padding:8px 10px}
-#menu{position:absolute;top:100%;left:12px;background:var(--bar);padding:10px;display:none;flex-direction:column;gap:8px;min-width:240px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
+header,footer{background:var(--bar);border-radius:30px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:5px 8px}
+header{margin:max(4px,env(safe-area-inset-top)) 4px 0;position:relative;z-index:30}
+#hamb{width:64px;height:46px;border:0;background:none;display:grid;align-content:center;gap:7px;padding:6px 11px;border-radius:23px}
+#hamb i{display:block;height:5px;border-radius:3px;background:#fff}
+#titolo,#fase{flex:0 1 210px;margin:0;background:var(--box);border-radius:23px;text-align:center;font-size:19px;line-height:1.3;font-weight:400;padding:10px 8px;white-space:nowrap}
+header::after{content:"";width:64px}   /* tiene il titolo al centro */
+#menu{position:absolute;top:100%;left:4px;margin-top:6px;background:var(--bar);border-radius:26px;padding:12px;display:none;flex-direction:column;gap:8px;min-width:250px;box-shadow:0 6px 20px rgba(0,0,0,.15)}
 #menu.on{display:flex}
-#menu button{background:var(--box);border:0;padding:12px 14px;text-align:left;font-size:17px}
+#menu button{background:var(--box);border:0;border-radius:23px;padding:11px 18px;text-align:left;font-size:17px}
 #menu button:disabled{opacity:.45}
 #menu hr{border:0;border-top:2px solid #b9c3dc;margin:2px 0}
 
 /* tavolo */
 main{flex:1;position:relative;overflow:hidden}
 #tavolo{position:absolute;inset:0}
-#ovale{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--tavolo);border-radius:50%;
+#ovale{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--legno) url(assets/tavolo-legno.png) center/100% 100%;border-radius:16px;
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center}
 #centro{display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 4px}
-.etichetta{background:var(--box);padding:10px 14px;font-size:17px;border:0}
-.nota{color:#f6eee8;font-size:14px;max-width:16ch}
+.etichetta{background:var(--box);padding:12px 18px;font-size:17px;font-weight:700;border:0;border-radius:24px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.nota{color:#33200f;font-size:13px;font-weight:600;line-height:1.35}
 .tok{position:absolute;transform:translate(-50%,-50%);border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;transition:opacity .2s, transform .2s}
 .tok .disco{position:relative;width:var(--s);height:var(--s)}
 .tok img.base{width:100%;height:100%;display:block;border-radius:50%}
@@ -63,67 +65,66 @@ body.selezione .tok:not(.spento) .disco{animation:pulsa 1.2s ease-in-out infinit
 #piu svg{width:55%;height:55%}
 
 /* barra in basso */
-footer{background:var(--bar);display:flex;align-items:center;gap:10px;padding:8px 10px;padding-bottom:max(8px,env(safe-area-inset-bottom));z-index:20}
-.freccia{width:72px;height:48px;border:2.5px solid #000;border-radius:26px;background:none;display:grid;place-items:center;flex:none}
+footer{gap:8px;margin:0 4px max(4px,env(safe-area-inset-bottom));z-index:20}
+.freccia{width:66px;height:46px;border:2px solid #fff;border-radius:23px;color:#fff;background:none;display:grid;place-items:center;flex:none}
 .freccia svg{width:38px;height:20px}
-.freccia:disabled{opacity:.3}
-#fase{flex:1;background:var(--box);text-align:center;font-size:20px;padding:8px}
+.freccia:disabled{opacity:.45}
 
 /* scheda dei risvegli */
-#scheda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);max-height:94%;overflow:auto;background:var(--bar);padding:14px;display:none;flex-direction:column;gap:12px;z-index:15;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#scheda{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);max-height:94%;overflow:auto;background:var(--bar);border-radius:26px;padding:12px;display:none;flex-direction:column;gap:12px;z-index:15;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 #scheda.on{display:flex}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nav .passo{font-size:14px;color:#3b4660}
 .icona{display:flex;justify-content:center;gap:10px;min-height:90px;align-items:center}
 .icona img{max-height:110px;max-width:45%}
 .icona img.tondo{width:96px;height:96px;border-radius:50%}
-.testo{background:var(--box);padding:12px;text-align:center;font-size:19px}
+.testo{background:var(--box);border-radius:14px;padding:12px;text-align:center;font-size:19px}
 .testo small{display:block;font-size:14px;color:#4b5670;margin-top:6px}
 .bottoni{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .bottoni.uno{grid-template-columns:1fr}
-.pill{background:var(--box);border:2.5px solid transparent;border-radius:26px;min-height:64px;font-size:19px;padding:8px}
-.pill.attivo,.pill:active{border-color:#000;background:var(--bar)}
-.pill.forte{border-color:#000}
+.pill{background:var(--box);border:2.5px solid transparent;border-radius:32px;min-height:58px;font-size:18px;font-weight:700;padding:8px}
+.pill.attivo,.pill:active{border-color:var(--notte);background:var(--bar)}
+.pill.forte{border-color:var(--notte)}
 .link{background:none;border:0;text-decoration:underline;font-size:15px;padding:8px;color:#2b3550}
-.segnalino{background:#fff;min-height:320px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:40px;font-weight:700;line-height:1}
-/* mostra solo la metà sinistra del token: il personaggio, senza il giocattolo */
-.segnalino i{width:126px;height:240px;background:0 0/auto 240px no-repeat}
+.segnalino{background:var(--box);border-radius:14px;min-height:320px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:40px;font-weight:700;line-height:1}
+.segnalino img{width:240px;max-width:100%;height:auto}
 .tok .usato{left:-8%;top:-4%;background:var(--rosa);border:2px solid #fff;border-radius:12px;font-size:11px;font-weight:700;padding:1px 6px}
-.fatto{background:#fff;border-left:6px solid var(--verde);padding:10px;font-size:15px}
+.fatto{background:#fff;border-radius:14px;border-left:8px solid var(--verde);padding:10px;font-size:15px}
 .scelte{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .scelte button{background:var(--box);border:2.5px solid transparent;border-radius:16px;padding:8px 4px;font-size:14px}
-.scelte button.attivo{border-color:#000}
+.scelte button.attivo{border-color:var(--notte)}
 body.mostra #tavolo .tok, body.mostra #ovale, body.mostra #piu{visibility:hidden}
 
 /* banner di selezione */
-#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46%,200px);background:var(--box);border:2.5px solid #000;border-radius:22px;padding:12px 10px;display:none;flex-direction:column;align-items:center;text-align:center;gap:8px;z-index:16;font-size:16px}
+#banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46%,200px);background:var(--box);border:2.5px solid var(--notte);border-radius:22px;padding:12px 10px;display:none;flex-direction:column;align-items:center;text-align:center;gap:8px;z-index:16;font-size:16px}
 #banner.on{display:flex}
 #banner .btn{width:100%}
 
 /* fogli e dialoghi */
 .velo{position:fixed;inset:0;background:rgba(20,28,44,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
 .velo.on{display:flex}
-.foglio{background:#fff;width:min(100%,520px);max-height:92%;overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-top:10px solid var(--bar);display:flex;flex-direction:column;gap:14px}
+.foglio{background:#fff;width:min(100%,520px);max-height:92%;overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));border-top:10px solid var(--bar);border-radius:28px 28px 0 0;display:flex;flex-direction:column;gap:14px}
 .foglio h2{margin:0;font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px}
 .foglio h2 img{width:52px;height:52px;border-radius:50%}
 .foglio label.campo{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:15px}
-.foglio input[type=text]{font:inherit;font-size:17px;padding:12px;border:2px solid var(--bar);background:var(--box);border-radius:10px}
+.foglio input[type=text]{font:inherit;font-size:17px;padding:12px;border:2px solid var(--bar);background:var(--box);border-radius:24px;padding-inline:18px}
 .griglia{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.griglia:not(.tre) .opz{font-size:11.5px}
 .griglia.tre{grid-template-columns:repeat(3,minmax(0,1fr))}
 .opz{background:var(--box);border:3px solid transparent;border-radius:14px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;line-height:1.15;text-align:center}
 .opz img{width:100%;max-width:64px;aspect-ratio:1;border-radius:50%}
-.opz.attivo{border-color:#000;background:var(--bar)}
+.opz.attivo{border-color:var(--notte);background:var(--bar)}
 .riga{display:flex;gap:10px;flex-wrap:wrap}
 .riga>button{flex:1}
-.btn{min-height:48px;border:0;background:var(--box);border-radius:12px;padding:10px 14px;font-size:16px}
+.btn{min-height:48px;border:0;background:var(--box);border-radius:24px;padding:10px 14px;font-size:16px;font-weight:600}
 .btn.prim{background:var(--notte);color:#fff}
 .btn.peric{background:#fde4e4;color:#9b1c1c}
 .registro{display:flex;flex-direction:column;gap:2px;font-size:15px}
-.registro h3{margin:12px 0 2px;font-size:16px;background:var(--bar);padding:4px 8px}
+.registro h3{margin:12px 0 2px;font-size:16px;background:var(--bar);border-radius:14px;padding:4px 12px}
 .registro p{margin:0;padding:3px 8px;border-bottom:1px solid #eef0f5}
-#avviso{background:#fde4e4;color:#7d1414;padding:10px 14px;font-size:15px;z-index:19}
+#avviso{margin:4px 4px 0;border-radius:18px;background:#fde4e4;color:#7d1414;padding:10px 14px;font-size:15px;z-index:19}
 #avviso[hidden]{display:none}
-.partita{background:var(--box);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.partita{background:var(--box);border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:15px}
 .partita b{font-size:16px}
 .partita .btn{background:#fff}
 .foglio p{margin:0;font-size:15px}
@@ -146,9 +147,9 @@ body.mostra #tavolo .tok, body.mostra #ovale, body.mostra #piu{visibility:hidden
   <div id="banner"><span id="bannerTxt"></span><button class="btn" id="bannerAnn">annulla</button></div>
 </main>
 <footer id="piede">
-  <button class="freccia" id="indietro" aria-label="Fase precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="freccia" id="indietro" aria-label="Fase precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="fase">giorno 1</div>
-  <button class="freccia" id="avanti" aria-label="Fase successiva"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="freccia" id="avanti" aria-label="Fase successiva"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </footer>
 <div class="velo" id="velo"><div class="foglio" id="foglio"></div></div>
 
@@ -161,7 +162,7 @@ const ORDINE_GIOC=['c','ca','sc','can','so','b','t','g'];   // ordine dei token 
 const STATI={vivo:'vivo',voto:'ultimo voto',morto:'morto'};
 const IMG={
   tok:(c,g)=>`assets/token-personaggio-giocattolo/token-${c}-${g}.png`,
-  spada:'assets/token-spada.png', voto:'assets/token-morto/token-voto.png', morto:'assets/token-morto/token-morto.png'
+  spada:'assets/token-spada.png', topo:'assets/token-topo-mostra.png', bambino:'assets/token-bambino-mostra.png', voto:'assets/token-morto/token-voto.png', morto:'assets/token-morto/token-morto.png'
 };
 const CHIAVE='gm-schiaccianoci-v1';            // partita in corso: non cambiare, o si perdono i salvataggi
 const CHIAVE_ARCH='gm-schiaccianoci-archivio-v1'; // partite salvate
@@ -263,6 +264,7 @@ function passi(){
 function disegna(){
   const notte=S.fase==='notte'&&vista==='tavolo';
   document.body.classList.toggle('notte',notte);
+  document.querySelector('meta[name=theme-color]').content=notte?'#283e5b':'#ffffff';
   document.body.classList.toggle('selezione',!!ui.sel);
   document.body.classList.toggle('mostra',ui.mostra);
   $('titolo').textContent=vista==='setup'?'set-up personaggi':'tavolo di gioco';
@@ -285,7 +287,7 @@ function disegnaMenu(){
 
 function geometria(){
   const r=$('tavolo').getBoundingClientRect(),W=r.width,H=r.height,n=Math.max(S.giocatori.length,1);
-  const ow=Math.min(W*0.32,H*0.34),oh=Math.min(H*0.58,ow*3.4);
+  const oh=H*0.53,ow=Math.min(W*0.25,oh*0.34);   // proporzioni del tavolo nella storyboard
   const rx=W*0.34,ry=H*0.40;
   const per=Math.PI*(3*(rx+ry)-Math.sqrt((3*rx+ry)*(rx+3*ry)));
   const s=Math.max(46,Math.min(W*0.23,H*0.13,per/n*0.78));
@@ -344,9 +346,9 @@ function disegnaScheda(){
   if(!attiva){ui.mostra=false;document.body.classList.remove('mostra');return;}
   const L=passi();if(S.passo>=L.length)S.passo=L.length-1;
   const P=L[S.passo],fatto=S.fatti[P.k];
-  let h=`<div class="nav"><button class="freccia" data-a="p-prec" ${S.passo?'':'disabled'} aria-label="Risveglio precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  let h=`<div class="nav"><button class="freccia" data-a="p-prec" ${S.passo?'':'disabled'} aria-label="Risveglio precedente"><svg viewBox="0 0 40 20"><path d="M38 10H3M11 2 3 10l8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span class="passo">${S.passo+1} / ${L.length}</span>
-    <button class="freccia" data-a="p-succ" ${S.passo<L.length-1?'':'disabled'} aria-label="Risveglio successivo"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+    <button class="freccia" data-a="p-succ" ${S.passo<L.length-1?'':'disabled'} aria-label="Risveglio successivo"><svg viewBox="0 0 40 20"><path d="M2 10h35M29 2l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
   if(P.fine){
     const eventi=S.registro.filter(r=>r.f===etichettaFase());
     h+=`<div class="testo">${P.testo}<small>riepilogo della notte</small></div>
@@ -365,7 +367,7 @@ function disegnaScheda(){
   }
   if(P.segnalino&&ui.mostra){
     const w=ui.parola;
-    h=`<div class="segnalino">${w?`<i style="background-image:url(${IMG.tok(w==='topo'?'t':'b','g')})"></i>${esc(w)}`:'?'}</div>
+    h=`<div class="segnalino">${w?`<img alt="" src="${IMG[w]}">${esc(w)}`:'?'}</div>
       <div class="bottoni">${['topo','bambino'].map(k=>`<button class="pill ${w===k?'attivo':''}" data-parola="${k}">${k}</button>`).join('')}</div>
       <div class="bottoni ${P.campanella&&!fatto?'':'uno'}"><button class="pill" data-a="mostra">indietro</button>${P.campanella&&!fatto?'<button class="pill forte" data-a="ok">fatto</button>':''}</div>`;
   }else if(fatto){

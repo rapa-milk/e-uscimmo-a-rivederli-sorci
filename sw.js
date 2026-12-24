@@ -7,6 +7,7 @@ const PERS=['b','t','rt'], GIOC=['b','c','ca','can','sc','so','t','g'];
 const FILE=[
   './','manifest.webmanifest',
   'assets/icone/icona-180.png','assets/icone/icona-192.png','assets/icone/icona-512.png','assets/icone/icona-android-512.png',
+  'assets/tavolo-legno.png','assets/token-topo-mostra.png','assets/token-bambino-mostra.png',
   'assets/token-spada.png','assets/token-morto/token-voto.png','assets/token-morto/token-morto.png',
   ...PERS.flatMap(p=>GIOC.map(g=>`assets/token-personaggio-giocattolo/token-${p}-${g}.png`))
 ];
